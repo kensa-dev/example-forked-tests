@@ -1,0 +1,18 @@
+[versions]
+kotlin = "2.4.21"
+kensa = "1.0.3"
+kensaPlugin = "1.0.2"
+kotest = "6.1.6"
+junit = "6.0.3"
+
+[libraries]
+kotest-bom = { module = "io.kotest:kotest-bom", version.ref = "kotest" }
+kotest-assertions = { module = "io.kotest:kotest-assertions-core-jvm" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-api = { module = "org.junit.jupiter:junit-jupiter-api" }
+junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kensa-gradle = { id = "dev.kensa.gradle-plugin", version.ref = "kensaPlugin" }

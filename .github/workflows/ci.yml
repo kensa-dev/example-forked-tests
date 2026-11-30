@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      kensaVersion:
+        description: Kensa core version to test against, for example a snapshot. Empty uses the released default.
+        required: false
+        default: ""
+      kensaPluginVersion:
+        description: Kensa Gradle plugin version to test against. Empty uses the released default.
+        required: false
+        default: ""
+  schedule:
+    - cron: "17 3 * * *"
+
+jobs:
+  test:
+    name: ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [singleJvmTest, test, forkEveryTest, forkedParallelTest]
+    env:
+      VERSION_ARGS: ${{ inputs.kensaVersion != '' && format('-PkensaVersion={0}', inputs.kensaVersion) || '' }} ${{ inputs.kensaPluginVersion != '' && format('-PkensaPluginVersion={0}', inputs.kensaPluginVersion) || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run tests
+        id: tests
+        run: ./gradlew clean ${{ matrix.task }} $VERSION_ARGS
+      - name: Verify the Kensa bundle
+        if: ${{ !cancelled() }}
+        run: |
+          task="${{ matrix.task }}"
+          ./gradlew "verify$(echo "${task:0:1}" | tr a-z A-Z)${task:1}Bundle" $VERSION_ARGS
+      - name: Upload the Kensa bundle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kensa-${{ matrix.task }}
+          path: build/kensa/${{ matrix.task }}
+          if-no-files-found: warn

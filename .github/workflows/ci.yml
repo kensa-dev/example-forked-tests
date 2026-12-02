@@ -13,6 +13,10 @@ on:
         description: Kensa Gradle plugin version to test against. Empty uses the released default.
         required: false
         default: ""
+      kensaMavenPluginVersion:
+        description: Kensa Maven plugin version to test against (the Maven jobs also use kensaVersion). Empty uses the pom default.
+        required: false
+        default: ""
   schedule:
     - cron: "17 3 * * *"
 
@@ -47,4 +51,33 @@ jobs:
         with:
           name: kensa-${{ matrix.task }}
           path: build/kensa/${{ matrix.task }}
+          if-no-files-found: warn
+
+  maven:
+    name: maven ${{ matrix.profile }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [single-jvm, forks, fork-every, forked-parallel]
+    env:
+      VERSION_ARGS: ${{ inputs.kensaVersion != '' && format('-Dkensa.version={0}', inputs.kensaVersion) || '' }} ${{ inputs.kensaMavenPluginVersion != '' && format('-Dkensa.plugin.version={0}', inputs.kensaMavenPluginVersion) || '' }} ${{ (inputs.kensaVersion != '' || inputs.kensaMavenPluginVersion != '') && '-Dkensa.snapshots' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Run tests
+        run: ./mvnw -B -P ${{ matrix.profile }} clean test $VERSION_ARGS
+      - name: Verify the Kensa bundle
+        if: ${{ !cancelled() }}
+        run: ./mvnw -B -P ${{ matrix.profile }} exec:exec@verify-bundle $VERSION_ARGS
+      - name: Upload the Kensa bundle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kensa-maven-${{ matrix.profile }}
+          path: target/kensa/${{ matrix.profile }}
           if-no-files-found: warn

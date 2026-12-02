@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.4.21"
-kensa = "1.0.3"
-kensaPlugin = "1.0.2"
+kensa = "1.0.4"
+kensaPlugin = "1.0.3"
 kotest = "6.1.6"
 junit = "6.0.3"
 
